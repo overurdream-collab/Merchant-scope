@@ -22,3 +22,15 @@ def test_attested_gates_still_require_final_signoff():
 
 def test_no_short_sha_accepted():
     with pytest.raises(ValueError):evaluate_release({"target_sha":"abc","gates":{}})
+
+@pytest.mark.parametrize("url", [
+    "https://", "https://localhost./proof", "https://127.0.0.1/proof",
+    "https://user:password@example.org/proof", "https://example.org:444/proof",
+    "https://example.org/path with space", "http://example.org/proof", None,
+])
+def test_invalid_release_evidence_blocks_gate(url):
+    evidence={k:{"status":"passed","evidence_urls":["https://example.org/proof"],"verified_by":"reviewer"} for k in GATES}
+    evidence["ci_current_commit"]["evidence_urls"].append(url)
+    result=evaluate_release({"target_sha":SHA,"gates":evidence})
+    assert result["release_decision"]=="HOLD"
+    assert result["blocked"]==["ci_current_commit"]
