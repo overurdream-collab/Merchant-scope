@@ -23,7 +23,10 @@ def build_quote(merchant,services,currency="USD",valid_until=None,terms=None):
         if item.get("review_status")!="approved":
             raise ValueError("Every quoted service must be approved")
         ids=item.get("evidence_ids")
-        if not isinstance(ids,list) or not ids or len(set(ids))!=len(ids):
+        if (not isinstance(ids,list) or not ids
+                or any(not isinstance(i,str) or not i.strip() or i != i.strip()
+                       or any(ord(c)<32 or ord(c)==127 for c in i) for i in ids)
+                or len(set(ids))!=len(ids)):
             raise ValueError("Each service must cite distinct evidence IDs")
         title=item.get("title","")
         if not isinstance(title,str) or not 5<=len(title.strip())<=180:
