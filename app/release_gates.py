@@ -2,6 +2,7 @@
 The input must be a signed-off, manually assembled evidence manifest, not model claims.
 """
 import json
+from .pilot_runner import _valid_source_url
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -36,7 +37,7 @@ def evaluate_release(manifest):
         refs=item.get("evidence_urls")
         reviewer=item.get("verified_by")
         if status=="passed" and isinstance(refs,list) and refs and all(
-            isinstance(u,str) and u.startswith("https://") for u in refs
+            _valid_source_url(u) for u in refs
         ) and isinstance(reviewer,str) and reviewer.strip():
             # Attestation is necessary but must still be externally verified by release owner.
             results[key]={"status":"attested","description":description,"evidence_urls":refs,
