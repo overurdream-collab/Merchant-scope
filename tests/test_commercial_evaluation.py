@@ -65,3 +65,14 @@ def test_invalid_evidence_url_cannot_pass_evaluation(url):
     item["evidence"][0]["source_url"] = url
     with pytest.raises(ValueError, match="source URL"):
         evaluate([item])
+
+
+@pytest.mark.parametrize("ids", [
+    [""], ["   "], [" source-1"], ["source-1 "], ["source-1\nother"],
+    [None], [True], [1], [{}], [[]], ["source-1", "source-1"],
+])
+def test_quote_rejects_malformed_evidence_ids(ids):
+    service = {"title": "Synthetic service", "quantity": "1", "unit_price": "20.00",
+               "review_status": "approved", "evidence_ids": ids}
+    with pytest.raises(ValueError, match="distinct evidence IDs"):
+        build_quote({"name": "Synthetic merchant"}, [service])
