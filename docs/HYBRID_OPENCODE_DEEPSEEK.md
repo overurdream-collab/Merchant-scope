@@ -52,7 +52,7 @@ Never commit or share live API keys. Direct paid API is not necessary for the fr
 ## Safety and cost boundaries
 
 - Local pilot API requires `allow_external_processing: true` for every analysis; the checkbox is unchecked by default. This sends selected evidence text to the OpenCode-hosted model provider (or opted-in paid fallback). Follow source license, platform terms and any applicable privacy/consent requirements.
-- Free CLI uses `--standalone --agent plan --format json --model opencode/deepseek-v4.1-flash-free`, runs inside a throwaway empty directory, restricts output and duration, and **does not grant auto permissions**. This is not a sandbox or guarantee that a configured OpenCode plugin cannot access the host; inspect installed plugins/MCP and global configuration before transmitting sensitive material.
+- Free CLI uses `--pure --agent plan --format json --model opencode/deepseek-v4.1-flash-free`, runs inside a throwaway empty directory, restricts output and duration, and **does not grant auto permissions**. This is not a sandbox or guarantee that a configured OpenCode plugin cannot access the host; inspect installed plugins/MCP and global configuration before transmitting sensitive material.
 - Source prompt is passed to a local child process as CLI argument; it could be visible to other local processes and potentially retained in OpenCode session records. Never supply secrets, customer personal information or private content without authorization.
 - 150s timeout, 19,000-character prompt cap, 400KB JSON event limit, no shell interpolation and no retries. A malformed response or exhausted free quota fails closed unless explicit paid fallback is configured.
 - Free sessions may be rate limited, unavailable or discontinue; do not assume unlimited commercial use.
@@ -63,3 +63,12 @@ Never commit or share live API keys. Direct paid API is not necessary for the fr
 ## Official reference
 
 OpenCode [CLI usage and JSON output](https://opencode.ai/docs/cli/commands/).
+
+
+**OpenCode 1.19.5 compatibility:** the CLI help on the user's installed version lists `--pure` but not `--standalone`; all scripted invocations now use `--pure`. Keep `--auto` disabled. To verify the actual free model and structured event output in Ubuntu:
+
+```bash
+/home/zain/.opencode/bin/opencode run --pure --agent plan --format json --model opencode/deepseek-v4.1-flash-free 'Return only this JSON object: {"status":"ok"}'
+```
+
+The output is newline-delimited JSON event objects; a `text` event's `part.text` should contain the requested JSON. If the model declines structured output or the free quota runs out, fail closed.

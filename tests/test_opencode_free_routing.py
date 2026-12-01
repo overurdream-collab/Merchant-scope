@@ -25,7 +25,7 @@ def test_free_cli_invocation_temp_directory_and_no_paid_key(monkeypatch):
     output=hybrid_ai.marketing_json("Evidence: one example",free_runner=runner)
     assert output["summary"]=="مراجعة"
     assert captured["argv"][0]=="opencode"
-    assert captured["argv"][1:3]==["run","--standalone"]
+    assert captured["argv"][1:3]==["run","--pure"]
     assert "--format" in captured["argv"] and "json" in captured["argv"]
     assert captured["argv"][captured["argv"].index("--model")+1]=="opencode/deepseek-v4.1-flash-free"
     assert "plan" in captured["argv"]
