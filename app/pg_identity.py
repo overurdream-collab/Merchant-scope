@@ -22,12 +22,24 @@ def hash_password(password:str)->str:
     return f"pbkdf2-sha256:{ITERATIONS}:{base64.urlsafe_b64encode(salt).decode()}:{base64.urlsafe_b64encode(digest).decode()}"
 
 def verify_password(password:str,encoded:str)->bool:
+    if not isinstance(password,str) or not isinstance(encoded,str):
+        return False
     try:
         kind,iterations,salt,digest=encoded.split(":")
-        if kind!="pbkdf2-sha256" or int(iterations)>1_000_000 or int(iterations)<200_000:
+        if kind!="pbkdf2-sha256" or not iterations.isascii() or not iterations.isdecimal() or len(iterations)>7:
             return False
-        expected=base64.urlsafe_b64decode(digest)
-        actual=pbkdf2_hmac("sha256",password.encode("utf-8"),base64.urlsafe_b64decode(salt),int(iterations))
+        rounds=int(iterations)
+        if not 200_000<=rounds<=1_000_000 or str(rounds)!=iterations:
+            return False
+        if len(salt)!=24 or len(digest)!=44:
+            return False
+        salt_bytes=base64.b64decode(salt,altchars=b"-_",validate=True)
+        expected=base64.b64decode(digest,altchars=b"-_",validate=True)
+        if len(salt_bytes)!=16 or len(expected)!=32:
+            return False
+        if base64.urlsafe_b64encode(salt_bytes).decode()!=salt or base64.urlsafe_b64encode(expected).decode()!=digest:
+            return False
+        actual=pbkdf2_hmac("sha256",password.encode("utf-8"),salt_bytes,rounds)
         return hmac.compare_digest(actual,expected)
     except (ValueError,TypeError,IndexError,binascii.Error):
         return False
