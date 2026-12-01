@@ -17,8 +17,8 @@ SKILL_REFERENCES={"content":"brand-voice","audience":"audience-research","compet
 
 def run_model(mode, merchant, evidence):
     """DeepSeek generates review-only drafts. OpenCode never receives merchant evidence."""
-    from .hybrid_ai import select_backend, deepseek_json
-    if select_backend(mode)!="deepseek":
+    from .hybrid_ai import select_backend, marketing_json
+    if select_backend(mode)!="opencode_free":
         raise HTTPException(422,"Unsupported marketing analysis task")
     if not evidence:
         raise HTTPException(422,"Cannot generate claims without documented evidence")
@@ -40,7 +40,7 @@ def run_model(mode, merchant, evidence):
         f"Merchant: {json.dumps({'name':merchant['name'],'category':merchant.get('category'),'city':merchant.get('city')},ensure_ascii=False)}\\n"
         f"Evidence: {json.dumps(sources,ensure_ascii=False)}"
     )
-    return deepseek_json(prompt)
+    return marketing_json(prompt)
 
 PERCENT_RE=re.compile(r"[0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?\s*[%٪]")
 GUARANTEE_RE=re.compile(r"(?i)\b(?:guarantee|guaranteed|certainly)\b|مضمونة|مضمون|نضمن|سيحقق|سنحقق")
