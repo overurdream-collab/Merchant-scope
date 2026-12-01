@@ -74,7 +74,7 @@ def test_opencode_opt_in_and_safe_argv(tmp_path,monkeypatch):
         return SimpleNamespace(returncode=0,stdout="Review: no changes",stderr="")
     result=hybrid_ai.opencode_review("code_review","Inspect validation only",repo,execute=runner)
     assert result["status"]=="draft_review"
-    assert used["argv"][:3]==["opencode","run","--standalone"]
+    assert used["argv"][:3]==["opencode","run","--pure"]
     assert "--agent" in used["argv"] and "plan" in used["argv"]
     assert not any(x in used["argv"] for x in ("--auto","build","sh","bash"))
     assert used["kwargs"]["timeout"]<=120
