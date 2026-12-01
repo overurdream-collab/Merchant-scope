@@ -1,8 +1,8 @@
-"""MerchantScope DeepSeek + OpenCode routing.
+"""MerchantScope OpenCode free DeepSeek routing, explicit paid fallback and local checks.
 
-DeepSeek is the marketing inference provider. OpenCode is a separate, explicitly
-enabled *development agent*, not a second model. Never forward merchant evidence
-to a code-writing agent. Fails closed when credentials or limits are absent.
+The user-authorized business evidence goes to the external model through OpenCode.
+Code review uses a distinct opt-in path and must never receive business evidence.
+No automatic paid fallback, approval or outreach.
 """
 import json
 import os

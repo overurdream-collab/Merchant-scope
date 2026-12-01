@@ -6,8 +6,8 @@ from fastapi import HTTPException
 from app import hybrid_ai
 
 def test_routing_is_deterministic_and_no_ollama():
-    assert hybrid_ai.select_backend("content")=="deepseek"
-    assert hybrid_ai.select_backend("competition")=="deepseek"
+    assert hybrid_ai.select_backend("content")=="opencode_free"
+    assert hybrid_ai.select_backend("competition")=="opencode_free"
     assert hybrid_ai.select_backend("code_review")=="opencode"
     assert hybrid_ai.select_backend("validate_evidence")=="local_rules"
     with pytest.raises(ValueError):hybrid_ai.select_backend("ollama")
