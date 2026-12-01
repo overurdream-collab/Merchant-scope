@@ -180,11 +180,11 @@ showMerchant = async function(id) {
     for(const [value,label] of Object.entries({content:"تحليل المحتوى",audience:"تحليل الجمهور",competition:"تحليل المنافسة",prospecting:"فرص التسويق",proposal:"مسودة عرض"})){
         const option=document.createElement("option");option.value=value;option.textContent=label;sel.append(option);
     }
-    const run=document.createElement("button");run.className="secondary";run.textContent="تشغيل التحليل عبر DeepSeek";
-    const status=document.createElement("span");status.className="muted";status.textContent="يتطلب مفتاح DeepSeek في الخادم؛ لا اعتماد أو تواصل تلقائي.";
+    const run=document.createElement("button");run.className="secondary";run.textContent="تحليل مجاني عبر OpenCode + DeepSeek";
+    const status=document.createElement("span");status.className="muted";status.textContent="يحتاج OpenCode على جهاز التشغيل؛ قد تنفد الحصة المجانية، ولا اعتماد أو تواصل تلقائي.";
     const consentLabel=document.createElement("label");
     const consent=document.createElement("input");consent.type="checkbox";consent.checked=false;
-    consentLabel.append(consent,document.createTextNode(" أوافق على إرسال نصوص الأدلة المختارة إلى DeepSeek للتحليل (خدمة خارجية مدفوعة)."));
+    consentLabel.append(consent,document.createTextNode(" أوافق على إرسال نصوص الأدلة إلى مزوّد نموذج خارجي عبر OpenCode؛ الانتقال إلى الخدمة المدفوعة معطل افتراضياً."));
     consent.onchange=()=>{run.disabled=!consent.checked};
     run.disabled=true;
     run.onclick=()=>handle(async()=>{

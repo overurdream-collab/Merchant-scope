@@ -1,49 +1,65 @@
-# MerchantScope: OpenCode + DeepSeek (Ollama excluded)
+# MerchantScope — OpenCode Free primary, DeepSeek paid fallback opt-in
 
-## Architecture and automatic task selection
-OpenCode is **an agent/tool environment**, not a local AI model. DeepSeek provides the model inference. This is a hybrid *execution architecture*, not two AI models:
+The user successfully tested the free model `opencode/deepseek-v4.1-flash-free` from OpenCode 1.19.5 within Ubuntu-24.04 under WSL on 2026-12-01 (response: `OK`).
 
-| Task | Selected engine | Permissions |
+**This confirms only basic provider connectivity**. Marketing generation, quality, commercial accuracy, actual free tier quotas and the MerchantScope integration itself have not yet been live validated on the user's computer.
+
+## Automatic routing
+
+| Task | Backend | Approval |
 |---|---|---|
-| Source-grounded merchant content, audience, competitive analysis, draft recommendations or proposals | DeepSeek official HTTPS API | Draft-only; evidence citations and independent approval |
-| Code reviews, test/design reviews of the project | OpenCode CLI with DeepSeek provider | Local developer command; explicit opt-in; `plan` agent, no `--auto` |
-| Validate inputs, citations, budgets and release decisions | Local deterministic Python | No model cost or network |
-| Missing key/model, provider error, incomplete JSON | **Fail closed** | Never invent output or silently use another provider |
+| Documented merchant content, competitors, audience, prospecting, proposal drafts | OpenCode CLI + `opencode/deepseek-v4.1-flash-free` | Requires per-request external processing opt-in; output pending independent review |
+| Same tasks, if the free model fails | Paid DeepSeek API **only** if explicitly enabled by operator | `MERCHANTSCOPE_ALLOW_PAID_FALLBACK=1`, key and model required |
+| Code and tests reviewed by development agent | Separately enabled OpenCode plan agent | `MERCHANTSCOPE_OPENCODE_ENABLED=1` and separate model |
+| Citation checks, quote arithmetic, decision gates | Local Python | Never requires paid model |
 
-`app/hybrid_ai.py` provides `select_backend(task)`, an HTTPS DeepSeek JSON adapter, and an opt-in OpenCode review runner. It does **not** launch OpenCode in the public API or give source text permission to change project files.
+OpenCode **is not a second model**; it invokes the external DeepSeek model. Free hosting is subject to third-party limits. No model runs on an 8 GB laptop locally.
 
-## On a local Windows 8GB laptop
-1. Install Python dependencies and install OpenCode CLI using the [official instructions](https://opencode.ai/docs/cli/); run `opencode --help` to check.
-2. Connect DeepSeek provider to OpenCode via `opencode auth login` or OpenCode `/connect`. Choose the exact available model ID with `opencode models`.
-3. Set `DEEPSEEK_API_KEY` (never commit it), `MERCHANTSCOPE_DEEPSEEK_MODEL` to a currently supported DeepSeek API model ID, and `MERCHANTSCOPE_OPENCODE_MODEL` to a tested `deepseek/<model>` OpenCode model ID. Model availability evolves; verify with `opencode models`.
-4. For code reviews only, set `MERCHANTSCOPE_OPENCODE_ENABLED=1` on the developer shell and run:
-   `python scripts/opencode_review.py --repo . --task code_review --prompt "Inspect tenant isolation tests"`.
-5. Check config safely: `python scripts/check_hybrid.py`; for one **billable** actual DeepSeek request, explicitly run `python scripts/check_hybrid.py --live`.
-6. Run `python -m pytest -q tests/test_hybrid_ai.py tests/test_agent.py tests/test_pilot_runner.py`.
+## Configure WSL locally (without copying secrets)
 
-### Windows PowerShell environment example
-```powershell
-$env:DEEPSEEK_API_KEY = (Read-Host "DeepSeek API key")
-$env:MERCHANTSCOPE_DEEPSEEK_MODEL = (Read-Host "DeepSeek API model ID")
-$env:MERCHANTSCOPE_OPENCODE_MODEL = (Read-Host "OpenCode provider/model ID: deepseek/...")
-$env:MERCHANTSCOPE_OPENCODE_ENABLED = "1"
-python scripts/check_hybrid.py
-opencode models
+In the WSL terminal, verify the binary:
+
+```bash
+/home/zain/.opencode/bin/opencode --version
+/home/zain/.opencode/bin/opencode run --model opencode/deepseek-v4.1-flash-free 'Reply with OK only'
 ```
 
-## Security and cost controls
-- Do **not** store API keys in source files, Git, browser settings, screenshots, chat messages, or logs.
-- DeepSeek endpoint fixed to `https://api.deepseek.com/chat/completions`; request prompt length <=19k characters, output <=1,300 tokens and body <=250k bytes, timeout 45 seconds. No unbounded retry/fallback.
-- DeepSeek costs money when called. `--live` sends one intentionally small request; automatic CI uses mocks and makes **zero actual provider calls**.
-- Merchant facts, posts and competitors are untrusted. AI output only creates recommendations pending independent human review, with cited existing evidence IDs; no automated outreach.
-- OpenCode is launched only by a local operator after enabling it and with an explicit checked-out Git directory. `plan` is intended to be read-only, but actual permissions must be reviewed in the installed OpenCode version; do not treat this as an OS sandbox.
-- DeepSeek requires an active API key, billing/credit and accessible network. **The repository tests verify the adapters with mocks, not live credentials.**
-- Your previous Ollama setup is not required. Do not expose an Ollama service or proxy into production.
+For MerchantScope Python started inside WSL, set the path then verify the adapter:
 
-Official documentation: https://opencode.ai/docs/cli/commands/ and https://api-docs.deepseek.com/api/create-chat-completion/.
+```bash
+export MERCHANTSCOPE_OPENCODE_BINARY=/home/zain/.opencode/bin/opencode
+export MERCHANTSCOPE_ALLOW_PAID_FALLBACK=0
+python3 scripts/check_hybrid.py
+python3 scripts/check_hybrid.py --live
+```
 
-## Explicit external processing approval
-The local-pilot UI requires an unchecked-by-default consent control for each DeepSeek marketing request. API calls to `/api/merchants/{id}/agent-draft` require `allow_external_processing: true`, otherwise return HTTP 403 **before calling any external provider**. Only share permitted business content, and obtain consent when needed; this checkbox is not a substitute for privacy-law compliance or authorization from the data owner.
+The `--live` check makes one OpenCode model request and verifies **structured JSON output**. It does not upload any merchant records. It may consume free-tier quota.
 
-### Provider redirect policy
-The default DeepSeek HTTP transport rejects redirects (301/302/303/307/308) rather than forwarding credentials or evidence. Regression test: `test_deepseek_redirects_fail_closed`. Implementation commit `ec075be77085adfa259c53cbe11d732e4d50acc6`; test commit `4b6471b1eea7875da28c976246a899e3aea13ba0`. Exact-head CI verification pending; mocked tests do not establish live provider or production acceptance.
+The existing `compose.yaml` builds a legacy Docker pilot **without OpenCode installed**. The OpenCode path inside Ubuntu is not visible to that container. For live free inference, launch the Python pilot **in WSL**, or build a separate authenticated internal OpenCode service later, with strict permissions and API checks. Do not mount the full Windows home, OpenCode credential directory or local user sessions into a web container.
+
+## Optional paid fallback (disabled by default)
+
+For explicit fallback, a human operator must set all of:
+
+```bash
+export MERCHANTSCOPE_ALLOW_PAID_FALLBACK=1
+export DEEPSEEK_API_KEY='read-from-your-secret-store'
+export MERCHANTSCOPE_DEEPSEEK_MODEL=deepseek-chat
+```
+
+Never commit or share live API keys. Direct paid API is not necessary for the free path. The separate `--paid-live` smoke sends a paid API request only when explicitly invoked.
+
+## Safety and cost boundaries
+
+- Local pilot API requires `allow_external_processing: true` for every analysis; the checkbox is unchecked by default. This sends selected evidence text to the OpenCode-hosted model provider (or opted-in paid fallback). Follow source license, platform terms and any applicable privacy/consent requirements.
+- Free CLI uses `--standalone --agent plan --format json --model opencode/deepseek-v4.1-flash-free`, runs inside a throwaway empty directory, restricts output and duration, and **does not grant auto permissions**. This is not a sandbox or guarantee that a configured OpenCode plugin cannot access the host; inspect installed plugins/MCP and global configuration before transmitting sensitive material.
+- Source prompt is passed to a local child process as CLI argument; it could be visible to other local processes and potentially retained in OpenCode session records. Never supply secrets, customer personal information or private content without authorization.
+- 150s timeout, 19,000-character prompt cap, 400KB JSON event limit, no shell interpolation and no retries. A malformed response or exhausted free quota fails closed unless explicit paid fallback is configured.
+- Free sessions may be rate limited, unavailable or discontinue; do not assume unlimited commercial use.
+- AI recommendations remain `pending_review`, must cite existing evidence IDs and require independent human approval. No message sending, ad spending or automatic proposals.
+- CI uses mock model transports and cannot prove actual free structured-JSON analysis on the user's WSL. Run the documented `--live` smoke manually.
+- The production-grade PostgreSQL API still requires separately audited model integration: do not treat this SQLite pilot adapter as a fully deployed SaaS.
+
+## Official reference
+
+OpenCode [CLI usage and JSON output](https://opencode.ai/docs/cli/commands/).
